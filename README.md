@@ -13,7 +13,10 @@ A searchable, iPad-friendly viewer for [C++ 3D Styles](https://github.com/peterg
 - **Frame notes:** pause on a beat (a camera move starts, a light changes) and press **M**. Notes show on the timeline and are kept in your browser.
 - **Copy Blender brief:** copies camera, movement, light, form, surface, optics, timing, palette, your frame notes and where it sits in the C++ source as Markdown, ready to hand to Claude for a Blender recreation.
 - **Films tab:** the 13 Night Shift shorts stream from the author's GitHub release with their full shot lists (tap a shot to jump to it). *Twelve Steps from the Sea* and *Parkour* are released as source only, so you get their shot lists and a link to the source.
-- Data saver is on by default: films only load when you press play. Saved styles and notes are kept in the browser on each device.
+- **Boards:** ♥ adds to *Saved*, **＋** adds to any named board (e.g. "Client X ad"). Write a note on each item, copy the list, download a contact-sheet PNG, or **Send to BoardCraft** (makes a moodboard project in your BoardCraft sync repository; uses BoardCraft's sync settings on the same device, or asks once for the repository and token).
+- **Links remember the view:** filters, sort, search and the open item live in the address, so a bookmark or the **🔗 Link** button reopens exactly that view.
+- **iPad / touch:** filters open as a pull-up sheet with a live count, buttons are finger-sized, swipe left/right between items (down to close), and long-press a card to preview its video in place.
+- Data saver is on by default: films only load when you press play. Boards and notes are kept in the browser on each device.
 
 ## What's in this repository
 
