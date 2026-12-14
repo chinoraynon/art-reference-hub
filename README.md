@@ -4,6 +4,10 @@
 
 A searchable, iPad-friendly viewer for [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles) by Peter Gostev: 630 six-second style films and 15 longer films. It's built as a study tool for recreating shots in Blender.
 
+- **Blender reference rating** for every style (Good 253 · Okay 260 · Poor 117): how it's made (3D scene, special shader, stylised/NPR, simulation, 2D), effort, what it teaches, and a one-line Blender approach. Sort by *Best for Blender*. Ratings are a judgment call made from each style's recipe (rubric in `tools/RATING_RUBRIC.md`).
+- **Same scene:** the 630 styles come from 158 C++ scene programs, each reused for 4 looks (a–d). Every style shows its siblings, and *One per scene* keeps only the best-rated look of each.
+- **Look families:** 27 clusters of similar-looking styles (e.g. *Night, reflections & chiaroscuro*, *Glass & refraction*, *Puppets & stop motion*), built from the author's own similarity lists.
+- **Derivative flag:** the 100 styles made "after" a named tradition (Bauhaus, De Stijl, …) are marked.
 - **Filter** by collection, family, camera move, movement, light, mood, scale and colour, or by tag. Search covers titles, actions, tags and style aliases.
 - **Frame-accurate player:** step one frame at a time (`,` `.` or ← →), play at ¼× or ½×, see frame number and timecode, jump to the poster frame and save any frame as a PNG.
 - **Frame notes:** pause on a beat (a camera move starts, a light changes) and press **M**. Notes show on the timeline and are kept in your browser.
@@ -16,7 +20,7 @@ A searchable, iPad-friendly viewer for [C++ 3D Styles](https://github.com/peterg
 | Path | What |
 | --- | --- |
 | `docs/` | The viewer (GitHub Pages). `data.js` is the index; `films/` and `stills/` are the 630 style films (H.264, 1024×576, 24 fps, 144 frames) and posters, plus 16 alternate takes. |
-| `tools/` | Scripts that rebuild it from the `cpp-3d-styles.zip` release asset: `extract_films.py`, `fetch_recipes.py`, `build_data.py`. |
+| `tools/` | Scripts that rebuild it from the `cpp-3d-styles.zip` release asset: `extract_films.py`, `fetch_recipes.py`, `build_groups.py`, `make_batches.py`, `build_data.py`; `ratings.jsonl` holds the Blender ratings. |
 
 ## Credit and licence
 

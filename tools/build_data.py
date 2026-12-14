@@ -51,6 +51,31 @@ for r in recipes:
         "tradition": classic.get("tradition", ""), "direction": classic.get("direction", ""),
     })
 
+# ---- groups (tools/build_groups.py) + Blender ratings (cache/rate/batch_*.out.jsonl) ----
+G = json.load(open(P("cache", "groups.json"), encoding="utf-8"))
+rate = {}
+for f in sorted(glob.glob(P("cache", "rate", "batch_*.out.jsonl"))):
+    for line in open(f, encoding="utf-8"):
+        line = line.strip()
+        if line.startswith("{"):
+            x = json.loads(line)
+            rate[int(x["n"])] = x
+missing = []
+for s in styles:
+    g = G["styles"][str(s["n"])]
+    s.update({"scene": g["scene"], "variant": g["variant"], "sib": g["siblings"], "lf": g["fam"], "deriv": g["derivative"]})
+    x = rate.get(s["n"])
+    if x:
+        s.update({"r": {"good": "Good", "okay": "Okay", "poor": "Poor"}.get(x.get("rating"), ""),
+                  "meth": {"3d": "3D scene", "3d-shader": "3D + special shader", "npr": "Stylised (NPR)",
+                           "sim": "Simulation", "2d": "2D / graphic"}.get(x.get("method"), x.get("method", "")),
+                  "diff": x.get("difficulty"), "learn": x.get("learn", []), "how": x.get("blender", ""), "why": x.get("why", "")})
+    else:
+        missing.append(s["n"])
+if missing:
+    print("NO RATING for", len(missing), missing[:20])
+families_meta = [{"k": f["k"], "name": f["name"], "size": f["size"]} for f in G["families"]]
+
 # ---- long films ----
 REL = "https://github.com/petergpt/cpp-3d-styles/releases/download/night-shift-v1.0.0/"
 RAW = "https://raw.githubusercontent.com/petergpt/cpp-3d-styles/main/films/"
@@ -92,7 +117,7 @@ films.append({
     "frame": "", "mp4": "", "page": "https://github.com/petergpt/cpp-3d-styles/tree/main/films/parkour",
 })
 
-data = {"styles": styles, "films": films}
+data = {"styles": styles, "films": films, "families": families_meta}
 js = "window.STYLES=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(P("docs", "data.js"), "w", encoding="utf-8").write(js)
 print(len(styles), "styles,", len(films), "films,", round(len(js) / 1e6, 2), "MB data.js;",

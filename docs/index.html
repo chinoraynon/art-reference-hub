@@ -59,6 +59,19 @@ main{flex:1;overflow:auto;padding:16px 20px 60px;min-width:0}
 .thumb{position:relative;aspect-ratio:16/9;background:var(--chip);overflow:hidden}
 .thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .badge{position:absolute;bottom:7px;left:7px;background:var(--shade);color:#fff;font-size:11px;padding:2px 7px;border-radius:999px;z-index:2;font-variant-numeric:tabular-nums}
+.rbadge{position:absolute;top:7px;left:7px;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;z-index:2;letter-spacing:.02em}
+.dbadge{position:absolute;bottom:7px;right:7px;background:var(--shade);color:#ffd9a8;font-size:10px;padding:2px 7px;border-radius:999px;z-index:2;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oneper{display:inline-flex;align-items:center;gap:6px;background:var(--chip);color:var(--ink);border-radius:999px;padding:3px 11px;font-size:13px;cursor:pointer}
+.oneper input{accent-color:var(--accent);margin:0}
+.rate{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--card)}
+.rate .big{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.rate .big i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.rate .how{font-size:13px;margin-top:6px}
+.sibs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sibs button{border:2px solid transparent;padding:0;background:var(--chip);border-radius:6px;overflow:hidden;aspect-ratio:16/9;position:relative}
+.sibs button.cur{border-color:var(--accent)}
+.sibs img{width:100%;height:100%;object-fit:cover;display:block}
+.sibs span{position:absolute;left:3px;bottom:3px;font-size:10px;background:var(--shade);color:#fff;border-radius:999px;padding:0 5px}
 .heart{position:absolute;top:7px;right:7px;z-index:2;border:0;background:var(--shade);color:#fff;width:28px;height:28px;border-radius:50%;opacity:0;transition:opacity .12s;font-size:14px;line-height:28px;padding:0}
 .card:hover .heart,.heart.on{opacity:1}
 .heart.on{color:var(--heart)}
@@ -150,7 +163,7 @@ main{flex:1;overflow:auto;padding:16px 20px 60px;min-width:0}
   </div>
   <input id="q" type="search" placeholder="Search styles, actions, tags…  ( / )">
   <select id="sort">
-    <option value="num">Number</option><option value="az">A–Z</option><option value="motion">Most motion</option>
+    <option value="blender">Best for Blender</option><option value="num">Number</option><option value="az">A–Z</option><option value="motion">Most motion</option>
     <option value="calm">Least motion</option><option value="bright">Brightest</option><option value="dark">Darkest</option><option value="rand">Shuffle</option>
   </select>
   <div class="spacer"></div>
@@ -186,25 +199,35 @@ const toast = t => { const e = $("#toast"); e.textContent = t; e.style.display =
 const copy = (t, msg) => { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(msg || "Copied"), () => { prompt("Copy this:", t); }); };
 
 // ---------- data ----------
+const FAMS = Object.fromEntries((STYLES.families || []).map(f => [f.k, f.name]));
+const DIFF = { 1: "1 · an afternoon", 2: "2 · a day or two", 3: "3 · big job" };
+const RANK = { Good: 0, Okay: 1, Poor: 2 };
 const D = STYLES.styles.map((s, i) => Object.assign(s, {
   i, still: "stills/" + s.n + ".webp", film: "films/" + s.n + ".mp4",
-  hay: [s.n, s.style, s.title, s.action, s.mech, s.col, s.fam, s.cam, s.move, s.light, s.mood, s.scale, s.colour, s.tradition, ...s.tags, ...s.alias].join(" ").toLowerCase()
+  lfName: FAMS[s.lf] || "", dv: s.deriv ? "After a named tradition" : "Original idea", diffL: DIFF[s.diff] || "",
+  learn: s.learn || [],
+  hay: [s.n, s.style, s.title, s.action, s.mech, s.col, s.fam, s.cam, s.move, s.light, s.mood, s.scale, s.colour, s.tradition, FAMS[s.lf] || "", s.how || "", ...s.tags, ...s.alias].join(" ").toLowerCase()
 }));
 const byNum = Object.fromEntries(D.map(d => [d.n, d]));
 const F = STYLES.films;
-const GROUPS = [["col", "Collection"], ["fam", "Family"], ["cam", "Camera"], ["move", "Movement"], ["light", "Light"], ["mood", "Mood"], ["scale", "Scale"], ["colour", "Colour"]];
+const GROUPS = [["r", "Blender reference"], ["meth", "How it's made"], ["diffL", "Blender effort"], ["learn", "Teaches"], ["lfName", "Look family"], ["dv", "Derivative?"],
+  ["cam", "Camera"], ["move", "Movement"], ["light", "Light"], ["mood", "Mood"], ["scale", "Scale"], ["colour", "Colour"], ["col", "Collection"], ["fam", "Family"]];
+const ORDER = { r: ["Good", "Okay", "Poor"], diffL: Object.values(DIFF) };
+const RCOL = { Good: "#3fb36b", Okay: "#e0a33a", Poor: "#7b7b83" };
+const has = (d, k, v) => Array.isArray(d[k]) ? d[k].includes(v) : d[k] === v;
 const COLOURS = { Orange: "#e8873a", Blue: "#3a73c9", Red: "#c8402f", Teal: "#2a9d8f", Gold: "#d9b24a", Neutral: "#8f8a80", Green: "#4c9a45", Pink: "#e07aa5", Violet: "#8a5cc9" };
 const counts = {};
-for (const [k] of GROUPS) { counts[k] = {}; for (const d of D) if (d[k]) counts[k][d[k]] = (counts[k][d[k]] || 0) + 1; }
+for (const [k] of GROUPS) { counts[k] = {}; for (const d of D) for (const v of [].concat(d[k] || [])) if (v) counts[k][v] = (counts[k][v] || 0) + 1; }
 const tagCount = {};
 for (const d of D) for (const t of d.tags) tagCount[t] = (tagCount[t] || 0) + 1;
 const tagList = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]);
 
 // ---------- state ----------
-const S = { tab: "styles", q: "", sort: "num", f: {}, tags: [] };
+const S = { tab: "styles", q: "", sort: "blender", f: {}, tags: [], scene: "" };
 let saved = new Set(store.get("saved", []));
 let marks = store.get("marks", {});       // { styleNumber or film key: [[frame, text], ...] }
-let open = store.get("open", { col: true, cam: true, light: true });
+let open = store.get("open2", { r: true, lfName: true, cam: true });
+let onePer = store.get("onePer", false);
 let list = [], shown = 0, seed = Math.random();
 const PAGE = 60;
 const touch = matchMedia("(hover: none)").matches;
@@ -220,13 +243,17 @@ function renderAside() {
   for (const [k, label] of GROUPS) {
     const isOpen = open[k] || S.f[k];
     h += `<h3 data-g="${k}">${label}<i>${isOpen ? "–" : "+"}</i></h3><div class="nav ${isOpen ? "" : "closed"}">`;
-    h += Object.entries(counts[k]).sort((x, y) => y[1] - x[1]).map(([v, n]) =>
-      `<button data-k="${k}" data-v="${esc(v)}" class="${S.f[k] === v ? "on" : ""}">${k === "colour" ? `<span><i class="sw" style="background:${COLOURS[v] || "#888"}"></i>${esc(v)}</span>` : esc(v)}<small>${n}</small></button>`).join("");
+    const ent = Object.entries(counts[k]);
+    if (ORDER[k]) ent.sort((x, y) => ORDER[k].indexOf(x[0]) - ORDER[k].indexOf(y[0])); else ent.sort((x, y) => y[1] - x[1]);
+    h += ent.map(([v, n]) => {
+      const sw = k === "colour" ? COLOURS[v] : k === "r" ? RCOL[v] : "";
+      return `<button data-k="${k}" data-v="${esc(v)}" class="${S.f[k] === v ? "on" : ""}">${sw ? `<span><i class="sw" style="background:${sw}"></i>${esc(v)}</span>` : esc(v)}<small>${n}</small></button>`;
+    }).join("");
     h += "</div>";
   }
   h += '<h3>Tags</h3><input id="tagFilter" placeholder="Find a tag…"><div class="nav" id="tagNav"></div>';
   a.innerHTML = h;
-  a.querySelectorAll("[data-g]").forEach(e => e.onclick = () => { open[e.dataset.g] = !open[e.dataset.g]; store.set("open", open); renderAside(); });
+  a.querySelectorAll("[data-g]").forEach(e => e.onclick = () => { open[e.dataset.g] = !open[e.dataset.g]; store.set("open2", open); renderAside(); });
   a.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
     const k = b.dataset.k, v = b.dataset.v;
     if (S.f[k] === v) delete S.f[k]; else S.f[k] = v;
@@ -248,10 +275,17 @@ function toggleTag(t) { S.tags = S.tags.includes(t) ? S.tags.filter(x => x !== t
 function filterStyles() {
   const words = S.q.toLowerCase().split(/\s+/).filter(Boolean);
   let r = D.filter(d => (S.tab !== "saved" || saved.has(d.n)) &&
-    Object.entries(S.f).every(([k, v]) => d[k] === v) &&
+    Object.entries(S.f).every(([k, v]) => has(d, k, v)) && (!S.scene || d.scene === S.scene) &&
     S.tags.every(t => d.tags.includes(t)) && words.every(w => d.hay.includes(w)));
+  const best = (a, b) => (RANK[a.r] ?? 3) - (RANK[b.r] ?? 3) || (a.diff || 9) - (b.diff || 9) || a.n - b.n;
+  if (onePer && !S.scene) {   // keep the best-rated variant of each shared scene
+    const pick = {};
+    for (const d of r) if (!pick[d.scene] || best(d, pick[d.scene]) < 0) pick[d.scene] = d;
+    r = r.filter(d => pick[d.scene] === d);
+  }
   const by = (f, dir = 1) => r.slice().sort((a, b) => dir * ((f(a) ?? 0) - (f(b) ?? 0)));
-  if (S.sort === "az") r = r.slice().sort((a, b) => a.style.localeCompare(b.style));
+  if (S.sort === "blender") r = r.slice().sort(best);
+  else if (S.sort === "az") r = r.slice().sort((a, b) => a.style.localeCompare(b.style));
   else if (S.sort === "motion") r = by(d => d.motion, -1);
   else if (S.sort === "calm") r = by(d => d.motion);
   else if (S.sort === "bright") r = by(d => d.bright, -1);
@@ -262,16 +296,18 @@ function filterStyles() {
 function statusBar(n, what) {
   const chips = [];
   for (const [k, label] of GROUPS) if (S.f[k]) chips.push([label + ": " + S.f[k], "f:" + k]);
+  if (S.scene) chips.push(["Same scene: #" + S.scene, "scene"]);
   for (const t of S.tags) chips.push([t, "tag:" + t]);
   if (S.q) chips.push(['"' + S.q + '"', "q"]);
-  return `<div class="status"><span>${n.toLocaleString()} ${what}</span>` +
+  return `<div class="status"><label class="oneper" title="Each scene program was used for 4 looks (a–d). Show only the best-rated one of each."><input type="checkbox" id="onePer" ${onePer ? "checked" : ""}> One per scene</label><span>${n.toLocaleString()} ${what}</span>` +
     chips.map(([l, k]) => `<span class="active">${esc(l)}<button data-clear="${esc(k)}" title="Remove">×</button></span>`).join("") +
     (chips.length > 1 ? '<button class="iconbtn" data-clear="all" style="padding:3px 9px;font-size:12px">Clear all</button>' : "") + "</div>";
 }
 function bindClears() {
   document.querySelectorAll("[data-clear]").forEach(b => b.onclick = () => {
     const k = b.dataset.clear;
-    if (k === "all") { S.f = {}; S.tags = []; S.q = ""; $("#q").value = ""; }
+    if (k === "all") { S.f = {}; S.tags = []; S.q = ""; S.scene = ""; $("#q").value = ""; }
+    else if (k === "scene") S.scene = "";
     else if (k === "q") { S.q = ""; $("#q").value = ""; }
     else if (k.startsWith("f:")) delete S.f[k.slice(2)];
     else if (k.startsWith("tag:")) S.tags = S.tags.filter(t => t !== k.slice(4));
@@ -284,6 +320,7 @@ function renderStyles() {
     (list.length ? '<div class="grid" id="grid"></div><div id="sentinel"></div>'
       : `<div class="empty">${S.tab === "saved" ? "Nothing saved yet. Tap ♥ on a style to keep it here — handy for picking ones to recreate in Blender." : "No styles match. Try fewer filters."}</div>`);
   bindClears(); $("#main").scrollTop = 0;
+  $("#onePer").onchange = e => { onePer = e.target.checked; store.set("onePer", onePer); render(); };
   if (list.length) { more(); observe(); }
 }
 function cardHTML(d) {
@@ -291,6 +328,8 @@ function cardHTML(d) {
   return `<div class="card" data-i="${d.i}">
     <div class="thumb"><img loading="lazy" src="${d.still}" alt="">
       <span class="badge">#${d.n}${d.other ? " · 2 takes" : ""}${nm ? " · ✎" + nm : ""}</span>
+      ${d.r ? `<span class="rbadge" style="background:${RCOL[d.r]}" title="Blender reference: ${d.r}${d.why ? " — " + esc(d.why) : ""}">${d.r}${d.diff ? " · " + "●".repeat(d.diff) : ""}</span>` : ""}
+      ${d.deriv ? `<span class="dbadge" title="Made after ${esc(d.deriv)}">after ${esc(d.deriv)}</span>` : ""}
       <button class="heart ${saved.has(d.n) ? "on" : ""}" title="Save">♥</button></div>
     <div class="pal">${d.palette.map(c => `<i style="background:${c}"></i>`).join("")}</div>
     <div class="meta"><div class="t" title="${esc(d.style)}">${esc(d.style)}</div>
@@ -459,6 +498,13 @@ function showModal() {
     </div>
     ${d.other ? `<div class="actions"><button id="tmain" class="${alt ? "" : "primary"}">Main take</button><button id="talt" class="${alt ? "primary" : ""}">Second take: ${esc(d.other.title)}</button></div>${alt && d.other.note ? `<p>${esc(d.other.note)}</p>` : ""}` : ""}
     <p>${esc(d.action)}</p>
+    ${d.r ? `<div class="rate"><div class="big"><i style="background:${RCOL[d.r]}"></i>${d.r} Blender reference</div>
+      <div style="color:var(--muted);font-size:12px">${esc(d.meth)}${d.diffL ? " · effort " + esc(d.diffL) : ""}${d.learn.length ? " · teaches " + d.learn.map(esc).join(", ") : ""}</div>
+      ${d.why ? `<div class="how"><b>Why:</b> ${esc(d.why)}</div>` : ""}${d.how ? `<div class="how"><b>In Blender:</b> ${esc(d.how)}</div>` : ""}</div>` : ""}
+    <h4>Same scene <small style="text-transform:none;letter-spacing:0">— one C++ program, ${d.sib.length + 1} looks</small></h4>
+    <div class="sibs">${[d.n, ...d.sib].sort((a, b) => a - b).map(n => { const s = byNum[n]; return `<button data-n="${n}" class="${n === d.n ? "cur" : ""}" title="${esc(s.style)}${s.r ? " · " + s.r : ""}"><img loading="lazy" src="stills/${n}.webp" alt=""><span>${s.variant}${s.r ? " · " + s.r : ""}</span></button>`; }).join("")}</div>
+    <div class="actions" style="margin:8px 0 0"><button id="showScene">Show the ${d.sib.length + 1} side by side</button>${d.lfName ? `<button data-f="lfName" data-v="${esc(d.lfName)}">Look family: ${esc(d.lfName)}</button>` : ""}</div>
+    ${d.deriv ? `<p style="margin-top:10px"><b>Derivative:</b> made after <i>${esc(d.deriv)}</i>.</p>` : ""}
     <h4>Shot</h4>
     <div class="kv">
       ${row("Camera", d.cam, "cam")}${row("Movement", d.move, "move")}${row("Light", d.light, "light")}${row("Mood", d.mood, "mood")}
@@ -481,6 +527,7 @@ function showModal() {
   $("#msave").onclick = e => { toggleSave(d.n); e.currentTarget.classList.toggle("on", saved.has(d.n)); e.currentTarget.textContent = "♥ " + (saved.has(d.n) ? "Saved" : "Save"); syncHearts(); };
   $("#mbrief").onclick = () => copy(brief(d), "Blender brief copied");
   $("#keyf").onclick = () => P?.seek(d.poster);
+  $("#showScene").onclick = () => { closeModal(); S.scene = d.scene; S.f = {}; S.tags = []; S.q = ""; $("#q").value = ""; goStyles(); };
   if (d.other) { $("#tmain").onclick = () => { take = "main"; showModal(); }; $("#talt").onclick = () => { take = "alt"; showModal(); }; }
   side.querySelectorAll("[data-hex]").forEach(b => b.onclick = () => copy(b.dataset.hex, b.dataset.hex + " copied"));
   side.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { closeModal(); S.f = { [b.dataset.f]: b.dataset.v }; S.tags = []; S.q = ""; $("#q").value = ""; open[b.dataset.f] = true; goStyles(); });
@@ -508,6 +555,8 @@ function brief(d) {
     `# Blender recreation brief — Style #${d.n}: ${d.style}`,
     `Source: C++ 3D Styles by Peter Gostev (MIT) — ${SRC}${d.srcdir}`,
     `Film: ${W}×${H}, ${FPS} fps, ${FRAMES} frames (6.0 s). Key/poster frame: ${d.poster + 1}.`,
+    d.r && `Reference rating: ${d.r} · ${d.meth} · effort ${d.diffL}${d.learn.length ? " · teaches " + d.learn.join(", ") : ""}`,
+    d.how && `Suggested Blender approach: ${d.how}`,
     "", `## What happens`, d.action, "",
     `## Shot`, `- Camera: ${d.cam}`, `- Movement: ${d.move}`, `- Light: ${d.light}`, `- Mood: ${d.mood}`, `- Scale: ${d.scale}`, `- Family / collection: ${d.fam} / ${d.col}`,
     "", `## Look`, d.mech,
@@ -613,7 +662,7 @@ if (store.get("light", false)) document.body.classList.add("light");
 const pv = store.get("view", null);
 if (pv) {
   S.tab = ["styles", "films", "saved"].includes(pv.tab) ? pv.tab : "styles";
-  S.sort = pv.sort === "rand" ? "num" : (pv.sort || "num"); $("#sort").value = S.sort;
+  S.sort = pv.sort === "rand" ? "blender" : (pv.sort || "blender"); $("#sort").value = S.sort;
   if (pv.size) { $("#size").value = pv.size; document.documentElement.style.setProperty("--thumb", pv.size + "px"); }
 }
 drawSaver(); renderAside(); render();
