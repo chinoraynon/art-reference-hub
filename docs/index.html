@@ -247,6 +247,8 @@ const tagList = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a]);
 // ---------- state ----------
 const S = { tab: "styles", q: "", sort: "blender", f: {}, tags: [], scene: "" };
 RefBoards.init({ app: "cpp3d", legacySaved: store.get("saved", []),
+  guess: k => { const d = byNum[+k]; const L = { lighting: "Lighting", camera: "Camera & composition", composition: "Camera & composition", timing: "Motion & timing", simulation: "Motion & timing", material: "Materials & texture", materials: "Materials & texture", character: "Characters" };
+    for (const t of d?.learn || []) if (L[t]) return L[t]; return "Mood"; },
   item: k => { const d = byNum[+k]; return d && { title: `#${d.n} ${d.style}`, sub: [d.r, d.cam, d.light].filter(Boolean).join(" · "), thumb: d.still, link: shareURL({ s: d.n }) }; },
   open: (k, keys) => { list = keys.map(x => byNum[+x]).filter(Boolean); openStyle(list.indexOf(byNum[+k])); } });
 RefBoards.onNav = () => { renderAside(); syncURL(); };
