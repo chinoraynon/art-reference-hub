@@ -1,6 +1,12 @@
 # C++ 3D Styles Viewer
 
-**Open the viewer:** https://chinoraynon.github.io/cpp-3d-styles-viewer/
+**Open the Reference Hub (everything, by category):** https://chinoraynon.github.io/cpp-3d-styles-viewer/
+
+**Open the 3D styles viewer (frame player, Blender briefs, boards):** https://chinoraynon.github.io/cpp-3d-styles-viewer/viewer.html
+
+Since 2026-12-16 the home page of this site is the **Reference Hub**: one searchable directory of 6,585 entries from six collections
+(ui-catalogue, cpp-3d-styles, video-shotcraft, lemo-opuscar, Spark, librosa) in nine categories. The hub is `docs/index.html` + `docs/hub.js`,
+built by `tools/build.mjs` in the separate local `reference-hub` project. The original viewer moved to `docs/viewer.html`; old links to it still work.
 
 A searchable, iPad-friendly viewer for [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles) by Peter Gostev: 630 six-second style films and 15 longer films. It's built as a study tool for recreating shots in Blender.
 
