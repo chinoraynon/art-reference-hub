@@ -38,6 +38,7 @@ button.chip { cursor:pointer; } button.chip:hover { color:var(--text); }
 .thumb { position:relative; aspect-ratio:16/10; background:#0b0c0d; overflow:hidden; }
 .thumb img, .thumb video { width:100%; height:100%; object-fit:cover; display:block; }
 .thumb.text { display:flex; align-items:center; justify-content:center; padding:14px; text-align:center; font-size:15px; font-weight:600; }
+.thumb.text .ico { position:absolute; right:10px; bottom:-14px; font-size:92px; line-height:1; opacity:.13; pointer-events:none; }
 .badge { position:absolute; left:6px; top:6px; padding:1px 7px; border-radius:99px; font-size:11px; background:rgba(0,0,0,.72); }
 .play { position:absolute; right:6px; top:6px; font-size:11px; background:rgba(0,0,0,.72); padding:1px 6px; border-radius:99px; }
 .stars { position:absolute; right:6px; bottom:6px; font-size:11px; background:rgba(0,0,0,.72); padding:1px 6px; border-radius:99px; color:var(--acc); }
@@ -111,7 +112,7 @@ const H = window.HUB, $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // One object per entry. Rows come from tools/build.mjs.
 const ITEMS = H.items.map((r, i) => {
-  const sk = H.srcKeys[r[0]], S = H.sources[sk], abs = u => /^https?:/.test(u);
+  const sk = H.srcKeys[r[0]], S = H.sources[sk], abs = u => /^(https?:|thumbs\/)/.test(u);
   return { i, sk, S, id: r[1], t: r[2], d: r[3], c: H.cats[r[4]], k: H.subs[r[5]], g: r[6].map(x => H.tags[x]),
     p: r[7] ? (abs(r[7]) ? r[7] : S.pb + r[7]) : "", v: r[8] ? (abs(r[8]) ? r[8] : S.vb + r[8]) : "", l: r[9], r: r[10], n: r[11],
     hay: (r[2] + " " + r[3] + " " + H.subs[r[5]] + " " + r[6].map(x => H.tags[x]).join(" ") + " " + S.name + " " + r[1]).toLowerCase() };
@@ -160,11 +161,14 @@ function apply() {
   $("#vidBtn").classList.toggle("on", st.vid); $("#bestBtn").classList.toggle("on", st.best);
 }
 function hue(s) { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+// Last-resort tile (no picture anywhere): collection icon + title on a colour from the sub-category.
+const ICON = { shot: "▶", opus: "🎞", cpp: "◆", ui: "▦", spark: "✦", librosa: "♫" };
+const textBg = it => `background:linear-gradient(135deg,hsl(${hue(it.k)} 45% 24%),hsl(${(hue(it.k) + 50) % 360} 50% 14%))`;
 function thumbHTML(it) {
   const badge = `<span class="badge">${esc(it.S.name)}</span>` + (it.v && !isImg(it.v) ? `<span class="play">▶</span>` : "") + (it.r ? `<span class="stars">${"★".repeat(it.r)}</span>` : "");
   if (it.p) return `<div class="thumb"><img loading="lazy" decoding="async" src="${esc(it.p)}" alt="" data-v="${esc(it.v)}">${badge}</div>`;
   if (it.v) return `<div class="thumb"><video muted playsinline preload="metadata" src="${esc(it.v)}#t=1"></video>${badge}</div>`;
-  return `<div class="thumb text" style="background:linear-gradient(135deg,hsl(${hue(it.k)} 45% 24%),hsl(${(hue(it.k) + 50) % 360} 50% 14%))">${esc(it.t)}${badge}</div>`;
+  return `<div class="thumb text" style="${textBg(it)}"><span class="ico">${ICON[it.sk] || "✦"}</span>${esc(it.t)}${badge}</div>`;
 }
 function more() {
   const part = list.slice(shown, shown + PAGE); if (!part.length) return;
@@ -176,7 +180,8 @@ $("#grid").addEventListener("error", e => {
   const img = e.target; if (img.tagName !== "IMG") return;
   const v = img.dataset.v, box = img.parentElement;
   if (v && !isImg(v)) { const vid = document.createElement("video"); vid.muted = true; vid.playsInline = true; vid.preload = "metadata"; vid.src = v + "#t=1"; img.replaceWith(vid); }
-  else { img.remove(); box.classList.add("text"); box.insertAdjacentText("afterbegin", box.closest(".card").querySelector("b").textContent); }
+  else { const it = list[+box.closest(".card").dataset.n]; img.remove(); box.classList.add("text"); box.setAttribute("style", textBg(it));
+    box.insertAdjacentText("afterbegin", it.t); box.insertAdjacentHTML("afterbegin", `<span class="ico">${ICON[it.sk] || "✦"}</span>`); }
 }, true);
 new IntersectionObserver(es => { if (es[0].isIntersecting) more(); }, { rootMargin: "900px" }).observe($("#more"));
 
